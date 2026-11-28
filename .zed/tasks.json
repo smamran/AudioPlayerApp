@@ -2,14 +2,14 @@
   {
     "label": "Build Release",
     "command": "cmake --build build --config Release",
-    "description": "Compiles the JUCE Audio Player in Release mode",
+    "description": "Compiles Audio Player in Release mode",
     "use_new_terminal": false,
     "allow_concurrent_runs": false
   },
   {
     "label": "Run Audio Player",
-    "command": ".\\build\\AudioPlayerApp_artefacts\\Release\\JUCE Audio Player.exe",
-    "description": "Launches the compiled JUCE Audio Player",
+    "command": ".\\build\\Release\\Audio Player.exe",
+    "description": "Launches the compiled Audio Player",
     "use_new_terminal": true,
     "allow_concurrent_runs": false
   },

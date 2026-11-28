@@ -1,32 +1,17 @@
 cmake_minimum_required(VERSION 3.15)
-project(AudioPlayerApp VERSION 1.0.0)
+project(AudioPlayerApp LANGUAGES C CXX VERSION 1.0.0)
 
-# -------------------------------------------------------------
-# Compiler ও Linker Flags (Clang & Optimization)
-# -------------------------------------------------------------
-if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    add_compile_options(-flto)
-    find_program(MOLD_LINKER mold)
-    if (MOLD_LINKER)
-        add_link_options(-fuse-ld=mold -flto)
-    else ()
-        add_link_options(-flto)
-    endif ()
-endif ()
-
-# Release Mode এবং Size Optimization Flags
-set(CMAKE_BUILD_TYPE Release)
-add_compile_options(-Os -flto -ffunction-sections -fdata-sections)
-
-if (NOT MSVC AND NOT WIN32)
-    add_link_options(-Wl,--gc-sections -Wl,--strip-all)
-endif ()
-
-# Export compile_commands.json for Zed editor / clangd LSP support
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_C_STANDARD 11)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+if (NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif ()
+
 # -------------------------------------------------------------
-# FAAD2 (libfaad) FetchContent কনফিগারেশন
+# FAAD2 (libfaad) FetchContent configuration
 # -------------------------------------------------------------
 include(FetchContent)
 
@@ -42,76 +27,54 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(faad2)
 
 # -------------------------------------------------------------
-# JUCE সাবমডিউল যুক্তকরণ
+# Application Target (Native Win32 + WASAPI + Decoders)
 # -------------------------------------------------------------
-add_subdirectory(JUCE)
-
-juce_add_gui_app(AudioPlayerApp
-    PRODUCT_NAME "JUCE Audio Player"
-    ICON_BIG "res/player.webp"
-)
-
-# -------------------------------------------------------------
-# Binary Data for Embedded App Icon
-# -------------------------------------------------------------
-juce_add_binary_data(AudioPlayerResources
-    SOURCES
-        res/player.webp
-)
-
-# -------------------------------------------------------------
-# Source Files
-# -------------------------------------------------------------
-target_sources(AudioPlayerApp PRIVATE
+add_executable(AudioPlayerApp WIN32
     src/Main.cpp
-    src/MainComponent.cpp
-    lib/AacAudioFormat.cpp
+    src/MainWindow.cpp
+    src/AudioEngine.cpp
+    lib/AudioDecoder.cpp
+    lib/stb_vorbis.c
+    res/app.rc
 )
 
-# -------------------------------------------------------------
-# Header Inclusion Paths
-# -------------------------------------------------------------
+set_target_properties(AudioPlayerApp PROPERTIES
+    OUTPUT_NAME "Audio Player"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Release"
+)
+
 target_include_directories(AudioPlayerApp PRIVATE
     src
     lib
+    res
     ${faad2_SOURCE_DIR}/include
 )
 
-# -------------------------------------------------------------
-# Libraries Linking
-# -------------------------------------------------------------
-target_link_libraries(AudioPlayerApp PRIVATE
-    AudioPlayerResources
-    faad
-
-    # JUCE Modules
-    juce::juce_audio_basics
-    juce::juce_audio_devices
-    juce::juce_audio_formats
-    juce::juce_audio_processors
-    juce::juce_audio_utils
-    juce::juce_core
-    juce::juce_data_structures
-    juce::juce_events
-    juce::juce_graphics
-    juce::juce_gui_basics
+target_compile_definitions(AudioPlayerApp PRIVATE
+    UNICODE
+    _UNICODE
 )
 
-# Windows প্ল্যাটফর্মের জন্য অতিরিক্ত সিস্টেম লাইব্রেরি
-if (WIN32)
-    target_link_libraries(AudioPlayerApp PRIVATE
-        mfplat
-        mfreadwrite
-        mfuuid
-    )
-endif ()
+target_compile_options(AudioPlayerApp PRIVATE
+    $<$<CONFIG:Release>:-Os -ffunction-sections -fdata-sections>
+)
 
-# Linux প্ল্যাটফর্মের জন্য অতিরিক্ত সিস্টেম লাইব্রেরি
-if (UNIX AND NOT APPLE)
-    target_link_libraries(AudioPlayerApp PRIVATE
-        pthread
-        m
-    )
-endif ()
+target_link_options(AudioPlayerApp PRIVATE
+    -municode
+    -static
+    $<$<CONFIG:Release>:-Wl,--gc-sections -s>
+)
 
-juce_generate_juce_header(AudioPlayerApp)
+target_link_libraries(AudioPlayerApp PRIVATE
+    faad
+    mfplat
+    mfreadwrite
+    mfuuid
+    ole32
+    shell32
+    comdlg32
+    gdiplus
+    gdi32
+    user32
+    uuid
+)
