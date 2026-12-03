@@ -93,6 +93,7 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+*.lnk
 
 # macOS
 .DS_Store
@@ -107,3 +108,18 @@ $RECYCLE.BIN/
 # Temporary audio or log files
 *.log
 test_audio/
+*.wav
+*.mp3
+*.flac
+*.aac
+*.m4a
+*.m4b
+*.ogg
+*.oga
+*.opus
+*.aif
+*.aiff
+*.aifc
+*.wma
+*.alac
+*.caf
